@@ -77,15 +77,24 @@
     .hidden { display: none !important; }
     .badge {
       display: inline-block;
-      padding: 0.2rem 0.5rem;
+      padding: 0.25rem 0.6rem;
       border-radius: 12px;
       font-size: 0.78rem;
+      font-weight: 600;
       background: #e1f5fe;
       color: #0277bd;
     }
     .status { font-size: 0.85rem; margin-top: 0.5rem; font-weight: 600; }
     .photo-preview { max-width: 100px; max-height: 100px; margin-top: 0.5rem; border-radius: 6px; border: 1px solid var(--border); }
-    /* Modal */
+    .notice {
+      background: #fff8e1;
+      border: 1px solid #ffe082;
+      color: #795548;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
     .modal-bg {
       position: fixed; inset: 0; background: rgba(0,0,0,0.5);
       display: flex; align-items: center; justify-content: center; z-index: 1000;
@@ -104,13 +113,18 @@
     <small>የህጻናት መረጃ አያያዝ ስርዓት (Andede Woreda Children Information)</small>
   </div>
   <div style="display:flex; gap:0.5rem; align-items:center;">
-    <span id="roleBadge" class="badge">ተመልካች (View Only)</span>
-    <button id="loginOpenBtn" class="btn-outline">አድሚን ግባ</button>
-    <button id="logoutBtn" class="btn-danger hidden">ውጣ</button>
+    <span id="roleBadge" class="badge">አልገቡም (Signed Out)</span>
+    <button id="loginOpenBtn" class="btn-outline">ግባ (Login)</button>
+    <button id="logoutBtn" class="btn-danger hidden">ውጣ (Logout)</button>
   </div>
 </header>
 
 <div class="container">
+  <!-- Login required notice for non-authenticated users -->
+  <div id="authNotice" class="notice">
+    መረጃዎችን ለማየት እባክዎ በመለያዎ <strong>ግባ (Login)</strong> ይበሉ። መረጃ ለመመዝገብ እና ለማስተካከል የ<strong>አድሚን (Admin)</strong> ፍቃድ ያስፈልጋል።
+  </div>
+
   <!-- Form Section (Admin Only) -->
   <div id="formCard" class="card hidden">
     <h2 id="formTitle">አዲስ የህጻን መረጃ መመዝገቢያ</h2>
@@ -119,7 +133,7 @@
       <div class="grid">
         <div>
           <label for="fullName">ሙሉ ስም *</label>
-          <input type="text" id="fullName" required placeholder="ለምሳሌ፡ አበበ ከበደ ተስፋዬ" />
+          <input type="text" id="fullName" required minlength="2" maxlength="150" placeholder="ለምሳሌ፡ አበበ ከበደ ተስፋዬ" />
         </div>
         <div>
           <label for="gender">ጾታ *</label>
@@ -130,12 +144,12 @@
           </select>
         </div>
         <div>
-          <label for="age">ዕድሜ *</label>
-          <input type="number" id="age" min="0" max="18" required placeholder="0 - 18" />
+          <label for="age">ዕድሜ (0 - 18)</label>
+          <input type="number" id="age" min="0" max="18" placeholder="0 - 18" />
         </div>
         <div>
           <label for="fane">ብሔራዊ መታወቂያ (Fane ID)</label>
-          <input type="text" id="fane" placeholder="የፋይዳ / Fane ቁጥር" />
+          <input type="text" id="fane" maxlength="60" placeholder="የፋይዳ / Fane ቁጥር" />
         </div>
         <div>
           <label for="kebele">ቀበሌ *</label>
@@ -187,7 +201,7 @@
   </div>
 
   <!-- Data List Section -->
-  <div class="card">
+  <div id="dataCard" class="card hidden">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
       <h2 style="margin:0;">የተመዘገቡ ህጻናት ዝርዝር (<span id="totalCount">0</span>)</h2>
       <button id="exportCsvBtn" class="btn-success">ወደ Excel (CSV) አውጣ</button>
@@ -240,10 +254,10 @@
   </div>
 </div>
 
-<!-- Admin Login Modal -->
+<!-- Login Modal -->
 <div id="loginModal" class="modal-bg hidden">
   <div class="modal">
-    <h2>የአድሚን መግቢያ</h2>
+    <h2>መግቢያ (Login)</h2>
     <label for="adminEmail">ኢሜይል</label>
     <input type="email" id="adminEmail" placeholder="admin@example.com" style="margin-bottom:0.5rem;" />
     <label for="adminPass">የይለፍ ቃል</label>
@@ -281,12 +295,15 @@
   let allRecords = {};
   let isAdmin = false;
   let currentPhotoBase64 = "";
+  let unsubscribeData = null;
 
   // DOM Elements
   const roleBadge = document.getElementById("roleBadge");
+  const authNotice = document.getElementById("authNotice");
   const loginOpenBtn = document.getElementById("loginOpenBtn");
   const logoutBtn = document.getElementById("logoutBtn");
   const formCard = document.getElementById("formCard");
+  const dataCard = document.getElementById("dataCard");
   const childForm = document.getElementById("childForm");
   const formStatus = document.getElementById("formStatus");
   const tableBody = document.getElementById("tableBody");
@@ -305,17 +322,57 @@
   const loginSubmitBtn = document.getElementById("loginSubmitBtn");
   const loginError = document.getElementById("loginError");
 
-  // Auth State
-  onAuthStateChanged(auth, (user) => {
-    isAdmin = !!user;
+  // Auth State & Custom Claim Verification
+  onAuthStateChanged(auth, async (user) => {
+    if (unsubscribeData) {
+      unsubscribeData();
+      unsubscribeData = null;
+    }
+
+    if (!user) {
+      isAdmin = false;
+      allRecords = {};
+      roleBadge.textContent = "አልገቡም (Signed Out)";
+      roleBadge.style.background = "#e1f5fe";
+      roleBadge.style.color = "#0277bd";
+      loginOpenBtn.classList.remove("hidden");
+      logoutBtn.classList.add("hidden");
+      authNotice.classList.remove("hidden");
+      formCard.classList.add("hidden");
+      dataCard.classList.add("hidden");
+      document.querySelectorAll(".admin-col").forEach(el => el.classList.add("hidden"));
+      return;
+    }
+
+    try {
+      // Force refresh token to read latest custom claims (admin: true)
+      const tokenResult = await user.getIdTokenResult(true);
+      isAdmin = tokenResult.claims.admin === true;
+    } catch (e) {
+      isAdmin = false;
+    }
+
     roleBadge.textContent = isAdmin ? "አድሚን (Admin)" : "ተመልካች (View Only)";
-    roleBadge.style.background = isAdmin ? "#d4edda" : "#e1f5fe";
-    roleBadge.style.color = isAdmin ? "#155724" : "#0277bd";
-    loginOpenBtn.classList.toggle("hidden", isAdmin);
-    logoutBtn.classList.toggle("hidden", !isAdmin);
+    roleBadge.style.background = isAdmin ? "#d4edda" : "#fff3cd";
+    roleBadge.style.color = isAdmin ? "#155724" : "#856404";
+    loginOpenBtn.classList.add("hidden");
+    logoutBtn.classList.remove("hidden");
+    authNotice.classList.add("hidden");
+    dataCard.classList.remove("hidden");
     formCard.classList.toggle("hidden", !isAdmin);
     document.querySelectorAll(".admin-col").forEach(el => el.classList.toggle("hidden", !isAdmin));
-    renderTable();
+
+    // Attach database listener only after login
+    unsubscribeData = onValue(
+      childrenRef,
+      (snap) => {
+        allRecords = snap.val() || {};
+        renderTable();
+      },
+      (err) => {
+        tableBody.innerHTML = `<tr><td colspan="${isAdmin ? 9 : 8}" style="text-align:center;color:red;">መረጃ ማንበብ አልተቻለም: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    );
   });
 
   loginOpenBtn.onclick = () => { loginError.textContent = ""; loginModal.classList.remove("hidden"); };
@@ -325,15 +382,18 @@
   loginSubmitBtn.onclick = async () => {
     const email = document.getElementById("adminEmail").value.trim();
     const pass = document.getElementById("adminPass").value;
+    loginError.textContent = "";
     try {
-      await signInWithEmailAndPassword(auth, email, pass);
+      const cred = await signInWithEmailAndPassword(auth, email, pass);
+      await cred.user.getIdTokenResult(true);
       loginModal.classList.add("hidden");
+      document.getElementById("adminPass").value = "";
     } catch (e) {
       loginError.textContent = "ኢሜይል ወይም የይለፍ ቃል ተሳስቷል!";
     }
   };
 
-  // Photo resize & Base64
+  // Photo resize & Base64 compression (keeps under 350KB Firebase Rule limit)
   photoInput.addEventListener("change", (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -342,13 +402,21 @@
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement("canvas");
-        const maxDim = 250;
+        const maxDim = 240;
         let w = img.width, h = img.height;
         if (w > h && w > maxDim) { h *= maxDim / w; w = maxDim; }
         else if (h > maxDim) { w *= maxDim / h; h = maxDim; }
         canvas.width = w; canvas.height = h;
         canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-        currentPhotoBase64 = canvas.toDataURL("image/jpeg", 0.7);
+        const compressed = canvas.toDataURL("image/jpeg", 0.65);
+
+        if (compressed.length > 340000) {
+          formStatus.textContent = "የፎቶው መጠን ከተፈቀደው በላይ ነው፤ እባክዎ ትንሽ ፎቶ ይምረጡ።";
+          formStatus.style.color = "red";
+          photoInput.value = "";
+          return;
+        }
+        currentPhotoBase64 = compressed;
         photoPreview.src = currentPhotoBase64;
         photoPreview.classList.remove("hidden");
       };
@@ -360,11 +428,17 @@
   // Save / Update Record
   childForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!isAdmin) return;
+    if (!isAdmin) {
+      formStatus.textContent = "መረጃ ለመመዝገብ የአድሚን (Admin) ፍቃድ ያስፈልጋል።";
+      formStatus.style.color = "red";
+      return;
+    }
+
+    const ageVal = document.getElementById("age").value.trim();
     const data = {
       fullName: document.getElementById("fullName").value.trim(),
       gender: document.getElementById("gender").value,
-      age: document.getElementById("age").value,
+      age: ageVal === "" ? "" : Number(ageVal),
       fane: document.getElementById("fane").value.trim(),
       kebele: document.getElementById("kebele").value,
       school: document.getElementById("school").value.trim(),
@@ -386,7 +460,7 @@
       formStatus.style.color = "green";
       resetForm();
     } catch (err) {
-      formStatus.textContent = "ስህተት ተፈጥሯል: " + err.message;
+      formStatus.textContent = "ስህተት ተፈጥሯል (ፍቃድ ወይም መረጃ ያረጋግጡ): " + err.message;
       formStatus.style.color = "red";
     }
   });
@@ -400,12 +474,6 @@
     formTitle.textContent = "አዲስ የህጻን መረጃ መመዝገቢያ";
   }
   cancelEditBtn.onclick = resetForm;
-
-  // Live Data Listener
-  onValue(childrenRef, (snap) => {
-    allRecords = snap.val() || {};
-    renderTable();
-  });
 
   function getFilteredEntries() {
     const q = searchInput.value.toLowerCase().trim();
@@ -446,12 +514,13 @@
   }
 
   window.editRow = (id) => {
+    if (!isAdmin) return;
     const r = allRecords[id];
     if (!r) return;
     editIdInput.value = id;
     document.getElementById("fullName").value = r.fullName || "";
     document.getElementById("gender").value = r.gender || "";
-    document.getElementById("age").value = r.age || "";
+    document.getElementById("age").value = r.age !== undefined ? r.age : "";
     document.getElementById("fane").value = r.fane || "";
     document.getElementById("kebele").value = r.kebele || "";
     document.getElementById("school").value = r.school || "";
@@ -472,7 +541,11 @@
   window.deleteRow = async (id) => {
     if (!isAdmin) return;
     if (confirm("እርግጠኛ ነዎት ይህን መረጃ ማጥፋት ይፈልጋሉ?")) {
-      await remove(ref(db, `children/${id}`));
+      try {
+        await remove(ref(db, `children/${id}`));
+      } catch (err) {
+        alert("ማጥፋት አልተቻለም: " + err.message);
+      }
     }
   };
 
@@ -486,7 +559,7 @@
     const headers = ["ሙሉ ስም", "ጾታ", "ዕድሜ", "ቀበሌ", "Fane ID", "ትምህርት ቤት", "ወላጅ/ስልክ", "ማስታወሻ"];
     const rows = entries.map(([_, r]) => [
       r.fullName, r.gender, r.age, r.kebele, r.fane, r.school, r.guardian, r.notes
-    ].map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","));
+    ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
 
     const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -497,7 +570,7 @@
   };
 
   function escapeHtml(s) {
-    return String(s || "").replace(/[&<>"']/g, m => ({
+    return String(s ?? "").replace(/[&<>"']/g, m => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[m]));
   }
