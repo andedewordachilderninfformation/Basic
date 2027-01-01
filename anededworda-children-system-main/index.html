@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>አነደድ ወረዳ ሴቶች፣ ህፃናትና ማህበራዊ ጉዳይ ጽ/ቤት - የህፃናት መረጃ ሲስተም</title>
+    <style>
+        :root {
+            --primary-color: #1b4f72;
+            --secondary-color: #2874a6;
+            --accent-color: #27ae60;
+            --edit-color: #d35400;
+            --bg-color: #f0f4f8;
+            --text-color: #2c3e50;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 15px;
+            color: var(--text-color);
+        }
+
+        /* የመግቢያ ገጽ */
+        #loginOverlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, #1b4f72, #2874a6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 15px;
+        }
+        .login-box {
+            background: white;
+            padding: 35px 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+        }
+        .login-box h2 {
+            margin: 0 0 5px 0;
+            color: var(--primary-color);
+            font-size: 20px;
+        }
+        .login-box p {
+            margin: 0 0 20px 0;
+            font-size: 13px;
+            color: #636e72;
+        }
+        .login-input-group {
+            text-align: left;
+            margin-bottom: 15px;
+        }
+        .login-input-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+        .login-input-group input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+        .login-btn:hover {
+            background-color: #153c57;
+        }
+        .error-msg {
+            color: #e74c3c;
+            font-size: 13px;
+            margin-top: 10px;
+            display: none;
+            font-weight: 600;
+        }
+
+        /* ዋናው ሲስተም */
+        #mainApp {
+            display: none;
+        }
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 25px 20px;
+            text-align: center;
+            border-bottom: 4px solid #f1c40f;
+            position: relative;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 22px;
+        }
+        .header h3 {
+            margin: 5px 0 0 0;
+            font-size: 15px;
+            font-weight: normal;
+            opacity: 0.9;
+        }
+        .header p {
+            margin: 8px 0 0 0;
+            font-size: 14px;
+            background: rgba(255,255,255,0.15);
+            display: inline-block;
+            padding: 4px 15px;
+            border-radius: 20px;
+        }
+        .sync-status {
+            display: block;
+            margin-top: 8px;
+            font-size: 12px;
+            color: #fdebd0;
+        }
+        .logout-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .content {
+            padding: 25px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .stat-card {
+            background: #f8f9fa;
+            border-left: 5px solid var(--secondary-color);
+            padding: 15px;
+            border-radius: 6px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .stat-card.female { border-left-color: #e84393; }
+        .stat-card.male { border-left-color: #0984e3; }
+        .stat-card.ovc { border-left-color: #e67e22; }
+        .stat-card h4 {
+            margin: 0;
+            font-size: 13px;
+            color: #636e72;
+        }
+        .stat-card span {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary-color);
+            display: block;
+            margin-top: 5px;
+        }
+        .form-section-title {
+            font-size: 17px;
+            color: var(--primary-color);
+            border-bottom: 2px solid #eee;
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+        input, select {
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        #customKebele {
+            margin-top: 8px;
+            display: none;
+        }
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .submit-btn {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            flex: 1;
+        }
+        .submit-btn:hover {
+            background-color: #219150;
+        }
+        .submit-btn.editing {
+            background-color: var(--edit-color);
+        }
+        .submit-btn.editing:hover {
+            background-color: #b94600;
+        }
+        .cancel-btn {
+            background-color: #7f8c8d;
+            color: white;
+            padding: 12px 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+            display: none;
+        }
+        .action-bar {
+            margin: 30px 0 15px 0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .action-bar input {
+            flex: 1;
+            min-width: 260px;
+            padding: 10px 15px;
+            border: 2px solid var(--secondary-color);
+            border-radius: 6px;
+        }
+        .export-btn {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #e2e8f0;
+            padding: 10px;
+            text-align: left;
+            font-size: 13px;
+        }
+        th {
+            background-color: var(--primary-color);
+            color: white;
+            white-space: nowrap;
+        }
+        tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+        .badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        .action-btns {
+            display: flex;
+            gap: 6px;
+            flex-wrap: nowrap;
+        }
+        .edit-btn {
+            background-color: var(--edit-color);
+            color: white;
+            border: none;
+            padding: 5px 9px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .edit-btn:hover {
+            background-color: #b94600;
+        }
+        .delete-btn {
+            background-color: #e74c3c;
+            color: white;
+            padding: 5px 9px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .delete-btn:hover {
+            background-color: #c0392b;
+        }
+        .footer {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            font-size: 12px;
+            color: #7f8c8d;
+            border-top: 1px solid #eee;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 1. የመግቢያ ገጽ -->
+<div id="loginOverlay">
+    <div class="login-box">
+        <div style="font-size: 40px; margin-bottom: 10px;">🔐</div>
+        <h2>አነደድ ወረዳ ሴ/ህ/ማ/ጉዳይ ጽ/ቤት</h2>
+        <p>የህፃናት መረጃ ሲስተም መግቢያ</p>
+        <form id="loginForm">
+            <div class="login-input-group">
+                <label>የተጠቃሚ ስም (Username)</label>
+                <input type="text" id="username" placeholder="የተጠቃሚ ስም ያስገቡ" required>
+            </div>
+            <div class="login-input-group">
+                <label>የይለፍ ቃል (Password)</label>
+                <input type="password" id="password" placeholder="የይለፍ ቃል ያስገቡ" required>
+            </div>
+            <button type="submit" class="login-btn">ግባ (Login)</button>
+            <div id="loginError" class="error-msg">❌ የተጠቃሚ ስም ወይም የይለፍ ቃል ተሳስቷል!</div>
+        </form>
+    </div>
+</div>
+
+<!-- 2. ዋናው የሲስተም ገጽ -->
+<div id="mainApp" class="container">
+    <div class="header">
+        <button class="logout-btn" onclick="logout()">🔒 ውጣ (Logout)</button>
+        <h1>አነደድ ወረዳ ሴቶች፣ ህፃናትና ማህበራዊ ጉዳይ ጽ/ቤት</h1>
+        <h3>Aneded Woreda Women, Children and Social Affairs Office</h3>
+        <p>📋 የህፃናት መረጃ መሰብሰቢያ እና መከታተያ ሲስተም</p>
+        <span id="syncStatus" class="sync-status">⏳ የዳታቤዝ ሁኔታ በመጣራት ላይ...</span>
+    </div>
+
+    <div class="content">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h4>ጠቅላላ የተመዘገቡ ህፃናት</h4>
+                <span id="totalCount">0</span>
+            </div>
+            <div class="stat-card male">
+                <h4>ወንድ ህፃናት</h4>
+                <span id="maleCount">0</span>
+            </div>
+            <div class="stat-card female">
+                <h4>ሴት ህፃናት</h4>
+                <span id="femaleCount">0</span>
+            </div>
+            <div class="stat-card ovc">
+                <h4>ልዩ ድጋፍ የሚሹ (OVC)</h4>
+                <span id="ovcCount">0</span>
+            </div>
+        </div>
+
+        <div id="formTitle" class="form-section-title">➕ አዲስ የህፃን መረጃ መመዝገቢያ ቅጽ</div>
+        <form id="childForm">
+            <input type="hidden" id="editRecordId">
+            <input type="hidden" id="editFirebaseKey">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>የህፃኑ ሙሉ ስም (ከነአያት) *</label>
+                    <input type="text" id="childName" placeholder="ሙሉ ስም ያስገቡ" required>
+                </div>
+                <div class="form-group">
+                    <label>ፆታ *</label>
+                    <select id="gender" required>
+                        <option value="">ይምረጡ...</option>
+                        <option value="ወንድ">ወንድ</option>
+                        <option value="ሴት">ሴት</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ዕድሜ (በዓመት) *</label>
+                    <input type="number" id="age" min="0" max="18" placeholder="ለምሳሌ፡ 8" required>
+                </div>
+                <div class="form-group">
+                    <label>ክልል *</label>
+                    <select id="region" required>
+                        <option value="አማራ">አማራ</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ዞን *</label>
+                    <select id="zone" required>
+                        <option value="ምስራቅ ጎጃም">ምስራቅ ጎጃም</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ወረዳ *</label>
+                    <select id="woreda" required>
+                        <option value="አነደድ">አነደድ</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ቀበሌ / ጎጥ *</label>
+                    <select id="kebeleSelect" onchange="toggleCustomKebele()" required>
+                        <option value="">ቀበሌ ይምረጡ...</option>
+                        <option value="ማልጋሽ (Malgash)">ማልጋሽ (Malgash)</option>
+                        <option value="አምበር ዙሪያ (Amber Zuriya)">አምበር ዙሪያ (Amber Zuriya)</option>
+                        <option value="አምበር 01 (Amber 01)">አምበር 01 (Amber 01)</option>
+                        <option value="ዳገት (Daget)">ዳገት (Daget)</option>
+                        <option value="ሰንደባ (Sendeba)">ሰንደባ (Sendeba)</option>
+                        <option value="ዘንክር (Zenkir)">ዘንክር (Zenkir)</option>
+                        <option value="ሸምቡርማ (Shemburma)">ሸምቡርማ (Shemburma)</option>
+                        <option value="ጉዳልማ ከተማ (Gudalma Ketema)">ጉዳልማ ከተማ (Gudalma Ketema)</option>
+                        <option value="ጉዳልማ ዙሪያ (Gudalma Zuriya)">ጉዳልማ ዙሪያ (Gudalma Zuriya)</option>
+                        <option value="ገንቱዋ (Gentuwa)">ገንቱዋ (Gentuwa)</option>
+                        <option value="እነቂይ (Enakiy)">እነቂይ (Enakiy)</option>
+                        <option value="ታላክ አምቢያ (Talake Ambia)">ታላክ አምቢያ (Talake Ambia)</option>
+                        <option value="ጃማ ከተማ (Jama Ketema)">ጃማ ከተማ (Jama Ketema)</option>
+                        <option value="ጃማ ዙሪያ (Jama Zuriya)">ጃማ ዙሪያ (Jama Zuriya)</option>
+                        <option value="አደሰጋ (Adesega)">አደሰጋ (Adesega)</option>
+                        <option value="የጎራ (Yegora)">የጎራ (Yegora)</option>
+                        <option value="ጥቁር አደብር (Tikure Adebir)">ጥቁር አደብር (Tikure Adebir)</option>
+                        <option value="OTHER">ሌላ ቀበሌ (በእጅ ለማስገባት)</option>
+                    </select>
+                    <input type="text" id="customKebele" placeholder="የቀበሌውን ስም ያስገቡ">
+                </div>
+                <div class="form-group">
+                    <label>የህፃኑ ሁኔታ (Vulnerability Status) *</label>
+                    <select id="status" required>
+                        <option value="መደበኛ">መደበኛ (ከቤተሰብ ጋር የሚኖር)</option>
+                        <option value="ሙሉ ወላጅ አልባ">ሙሉ ወላጅ አልባ (Double Orphan)</option>
+                        <option value="አንድ ወላጅ የሌለው">አንድ ወላጅ የሌለው (Single Orphan)</option>
+                        <option value="በኢኮኖሚ ችግር ውስጥ ያለ">በከፍተኛ የኢኮኖሚ ችግር ውስጥ ያለ</option>
+                        <option value="የአካል ጉዳተኛ">የአካል ጉዳተኛ ህፃን</option>
+                        <option value="ጥቃት የደረሰበት/የተጋለጠ">ለጥቃት የተጋለጠ / ድጋፍ የሚሻ</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>የትምህርት ሁኔታ *</label>
+                    <select id="education" required>
+                        <option value="በትምህርት ላይ">በትምህርት ላይ ያለ</option>
+                        <option value="ከትምህርት ያቋረጠ">ከትምህርት ያቋረጠ</option>
+                        <option value="ዕድሜው ያልደረሰ">ለትምህርት ዕድሜው ያልደረሰ</option>
+                        <option value="ያልተማረ">ያልተማረ</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>የወላጅ / አሳዳጊ ሙሉ ስም *</label>
+                    <input type="text" id="guardianName" placeholder="የአሳዳጊ ስም" required>
+                </div>
+                <div class="form-group">
+                    <label>የአሳዳጊ ስልክ ቁጥር *</label>
+                    <input type="tel" id="phone" placeholder="09..." required>
+                </div>
+                <div class="form-group">
+                    <label>የተደረገ ድጋፍ / ልዩ ማስታወሻ</label>
+                    <input type="text" id="supportNote" placeholder="ለምሳሌ፡ የትምህርት ቁሳቁስ ተሰጥቶታል">
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" id="submitBtn" class="submit-btn">መረጃውን መዝግብ</button>
+                <button type="button" id="cancelEditBtn" class="cancel-btn" onclick="cancelEdit()">ሰርዝ (Cancel)</button>
+            </div>
+        </form>
+
+        <div class="action-bar">
+            <input type="text" id="searchInput" onkeyup="searchChild()" placeholder="🔍 በህፃኑ ስም፣ በቀበሌ፣ በሁኔታ ወይም በስልክ ይፈልጉ...">
+            <button type="button" class="export-btn" onclick="exportToCSV()">📥 መረጃውን ወደ Excel (CSV) አውርድ</button>
+        </div>
+
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>መለያ</th>
+                        <th>የህፃኑ ሙሉ ስም</th>
+                        <th>ፆታ</th>
+                        <th>ዕድሜ</th>
+                        <th>ክልል</th>
+                        <th>ዞን</th>
+                        <th>ወረዳ</th>
+                        <th>ቀበሌ</th>
+                        <th>የህፃኑ ሁኔታ</th>
+                        <th>ትምህርት</th>
+                        <th>የአሳዳጊ ስም</th>
+                        <th>ስልክ</th>
+                        <th>ማስታወሻ</th>
+                        <th>ድርጊት</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="footer">
+        አነደድ ወረዳ ሴቶች፣ ህፃናትና ማህበራዊ ጉዳይ ጽ/ቤት &copy; 2019 ዓ.ም (2026)
+    </div>
+</div>
+
+<!-- Firebase Compat SDKs -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+<script>
+    const VALID_USER = "demeke";
+    const VALID_PASS = "092455";
+
+    const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyBxijPL4RGGVv_n78RVPGfP7_6rTXa0f3g",
+        authDomain: "andedchild.firebaseapp.com",
+        databaseURL: "https://andedchild-default-rtdb.firebaseio.com",
+        projectId: "andedchild",
+        storageBucket: "andedchild.firebasestorage.app",
+        messagingSenderId: "120051630360",
+        appId: "1:120051630360:web:23d845182fae8b1f1d9e6d",
+        measurementId: "G-Y3YVTHKR4L"
+    };
+
+    let dbRef = null;
+    let useFirebase = false;
+    let childrenData = JSON.parse(localStorage.getItem('anededChildrenRecords')) || [];
+
+    function initFirebaseIfConfigured() {
+        const isConfigured = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("YOUR_");
+        const statusEl = document.getElementById('syncStatus');
+
+        if (!isConfigured) {
+            useFirebase = false;
+            if (statusEl) {
+                statusEl.textContent = "💻 የአካባቢ ማከማቻ (Local Storage)";
+            }
+            displayData();
+            return;
+        }
+
+        try {
+            if (!firebase.apps.length) {
+                firebase.initializeApp(FIREBASE_CONFIG);
+            }
+            dbRef = firebase.database().ref('aneded_children');
+            useFirebase = true;
+            if (statusEl) {
+                statusEl.textContent = "☁️ ከ Firebase Realtime Database (andedchild) ጋር ተገናኝቷል";
+            }
+
+            dbRef.on('value', (snapshot) => {
+                const raw = snapshot.val() || {};
+                childrenData = Object.entries(raw).map(([fbKey, item]) => ({
+                    ...item,
+                    _fbKey: fbKey
+                }));
+                localStorage.setItem('anededChildrenRecords', JSON.stringify(childrenData));
+                displayData();
+            }, (err) => {
+                console.error(err);
+                if (statusEl) {
+                    statusEl.textContent = "⚠️ የ Firebase ግንኙነት ስህተት - Local Storage እየተጠቀመ ነው";
+                }
+                displayData();
+            });
+        } catch (err) {
+            console.error(err);
+            useFirebase = false;
+            if (statusEl) {
+                statusEl.textContent = "⚠️ Firebase ማስጀመር አልተቻለም - Local Storage እየተጠቀመ ነው";
+            }
+            displayData();
+        }
+    }
+
+    if (sessionStorage.getItem('isLoggedIn') === 'true') {
+        showMainApp();
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const user = document.getElementById('username').value.trim();
+        const pass = document.getElementById('password').value.trim();
+
+        if (user === VALID_USER && pass === VALID_PASS) {
+            sessionStorage.setItem('isLoggedIn', 'true');
+            showMainApp();
+        } else {
+            document.getElementById('loginError').style.display = 'block';
+        }
+    });
+
+    function showMainApp() {
+        document.getElementById('loginOverlay').style.display = 'none';
+        document.getElementById('mainApp').style.display = 'block';
+        initFirebaseIfConfigured();
+    }
+
+    function logout() {
+        sessionStorage.removeItem('isLoggedIn');
+        location.reload();
+    }
+
+    function toggleCustomKebele() {
+        const select = document.getElementById('kebeleSelect');
+        const customInput = document.getElementById('customKebele');
+        if (select.value === 'OTHER') {
+            customInput.style.display = 'block';
+            customInput.required = true;
+        } else {
+            customInput.style.display = 'none';
+            customInput.required = false;
+            customInput.value = '';
+        }
+    }
+
+    function setKebeleField(kebeleValue) {
+        const select = document.getElementById('kebeleSelect');
+        const customInput = document.getElementById('customKebele');
+        const options = Array.from(select.options).map(o => o.value);
+
+        if (options.includes(kebeleValue)) {
+            select.value = kebeleValue;
+            customInput.style.display = 'none';
+            customInput.required = false;
+            customInput.value = '';
+        } else {
+            select.value = 'OTHER';
+            customInput.style.display = 'block';
+            customInput.required = true;
+            customInput.value = kebeleValue || '';
+        }
+    }
+
+    function getSelectedKebele() {
+        const select = document.getElementById('kebeleSelect');
+        if (select.value === 'OTHER') {
+            return document.getElementById('customKebele').value.trim();
+        }
+        return select.value;
+    }
+
+    function updateStats() {
+        document.getElementById('totalCount').innerText = childrenData.length;
+        document.getElementById('maleCount').innerText = childrenData.filter(c => c.gender === 'ወንድ').length;
+        document.getElementById('femaleCount').innerText = childrenData.filter(c => c.gender === 'ሴት').length;
+        document.getElementById('ovcCount').innerText = childrenData.filter(c => c.status !== 'መደበኛ').length;
+    }
+
+    function displayData(data = childrenData) {
+        const tableBody = document.getElementById('tableBody');
+        tableBody.innerHTML = '';
+
+        data.forEach((child) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><strong>#ANE-${child.id}</strong></td>
+                <td><strong>${escapeHtml(child.name)}</strong></td>
+                <td>${escapeHtml(child.gender)}</td>
+                <td>${escapeHtml(String(child.age))}</td>
+                <td>${escapeHtml(child.region || 'አማራ')}</td>
+                <td>${escapeHtml(child.zone || 'ምስራቅ ጎጃም')}</td>
+                <td>${escapeHtml(child.woreda || 'አነደድ')}</td>
+                <td>${escapeHtml(child.kebele)}</td>
+                <td><span class="badge">${escapeHtml(child.status)}</span></td>
+                <td>${escapeHtml(child.education)}</td>
+                <td>${escapeHtml(child.guardianName)}</td>
+                <td>${escapeHtml(child.phone)}</td>
+                <td>${escapeHtml(child.supportNote || '-')}</td>
+                <td>
+                    <div class="action-btns">
+                        <button type="button" class="edit-btn" onclick="startEdit(${child.id})">✏️ አርም</button>
+                        <button type="button" class="delete-btn" onclick="deleteChild(${child.id})">አጥፋ</button>
+                    </div>
+                </td>
+            `;
+            tableBody.appendChild(row);
+        });
+        updateStats();
+    }
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function startEdit(id) {
+        const child = childrenData.find(c => String(c.id) === String(id));
+        if (!child) return;
+
+        document.getElementById('editRecordId').value = child.id;
+        document.getElementById('editFirebaseKey').value = child._fbKey || '';
+        document.getElementById('childName').value = child.name;
+        document.getElementById('gender').value = child.gender;
+        document.getElementById('age').value = child.age;
+        document.getElementById('region').value = child.region || 'አማራ';
+        document.getElementById('zone').value = child.zone || 'ምስራቅ ጎጃም';
+        document.getElementById('woreda').value = child.woreda || 'አነደድ';
+        setKebeleField(child.kebele);
+        document.getElementById('status').value = child.status;
+        document.getElementById('education').value = child.education;
+        document.getElementById('guardianName').value = child.guardianName;
+        document.getElementById('phone').value = child.phone;
+        document.getElementById('supportNote').value = child.supportNote || '';
+
+        document.getElementById('formTitle').textContent = `✏️ የህፃን መረጃ ማስተካከያ (#ANE-${child.id})`;
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.textContent = '💾 ለውጡን አስቀምጥ (Update)';
+        submitBtn.classList.add('editing');
+        document.getElementById('cancelEditBtn').style.display = 'inline-block';
+
+        document.getElementById('childForm').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelEdit() {
+        document.getElementById('childForm').reset();
+        document.getElementById('editRecordId').value = '';
+        document.getElementById('editFirebaseKey').value = '';
+        document.getElementById('formTitle').textContent = '➕ አዲስ የህፃን መረጃ መመዝገቢያ ቅጽ';
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.textContent = 'መረጃውን መዝግብ';
+        submitBtn.classList.remove('editing');
+        document.getElementById('cancelEditBtn').style.display = 'none';
+        toggleCustomKebele();
+    }
+
+    document.getElementById('childForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const kebeleVal = getSelectedKebele();
+        if (!kebeleVal) {
+            alert('እባክዎ ቀበሌውን ይምረጡ ወይም ያስገቡ!');
+            return;
+        }
+
+        const existingId = document.getElementById('editRecordId').value;
+        const existingFbKey = document.getElementById('editFirebaseKey').value;
+        const existingItem = existingId ? childrenData.find(c => String(c.id) === String(existingId)) : null;
+
+        // Prevent duplicate child registration
+        const norm = value => String(value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+        const newName = norm(document.getElementById('childName').value);
+        const newGender = norm(document.getElementById('gender').value);
+        const newAge = norm(document.getElementById('age').value);
+        const newPhone = norm(document.getElementById('phone').value);
+        const newGuardian = norm(document.getElementById('guardianName').value);
+
+        const duplicateChild = childrenData.find(c =>
+            String(c.id) !== String(existingId) &&
+            norm(c.name) === newName &&
+            norm(c.gender) === newGender &&
+            norm(c.age) === newAge &&
+            norm(c.kebele) === norm(kebeleVal) &&
+            (
+                newPhone
+                    ? norm(c.phone) === newPhone
+                    : newGuardian
+                        ? norm(c.guardianName) === newGuardian
+                        : true
+            )
+        );
+
+        if (duplicateChild) {
+            alert('ይህ ህፃን ከዚህ በፊት ተመዝግቧል! የመዝገብ ቁጥር: ANE-' + duplicateChild.id);
+            return;
+        }
+
+
+        const recordPayload = {
+            id: existingId ? Number(existingId) : Math.floor(1000 + Math.random() * 9000),
+            name: document.getElementById('childName').value.trim(),
+            gender: document.getElementById('gender').value,
+            age: document.getElementById('age').value,
+            region: document.getElementById('region').value,
+            zone: document.getElementById('zone').value,
+            woreda: document.getElementById('woreda').value,
+            kebele: kebeleVal,
+            status: document.getElementById('status').value,
+            education: document.getElementById('education').value,
+            guardianName: document.getElementById('guardianName').value.trim(),
+            phone: document.getElementById('phone').value.trim(),
+            supportNote: document.getElementById('supportNote').value.trim(),
+            regDate: existingItem && existingItem.regDate ? existingItem.regDate : new Date().toLocaleDateString('am-ET'),
+            updatedAt: new Date().toISOString()
+        };
+
+        if (useFirebase && dbRef) {
+            const targetKey = existingFbKey || (existingItem && existingItem._fbKey);
+            if (targetKey) {
+                dbRef.child(targetKey).update(recordPayload).then(() => {
+                    cancelEdit();
+                    alert('የህፃኑ መረጃ በ Firebase ዳታቤዝ ላይ በተሳካ ሁኔታ ተስተካክሏል!');
+                });
+            } else {
+                dbRef.push(recordPayload).then(() => {
+                    cancelEdit();
+                    alert('የህፃኑ መረጃ በ Firebase ዳታቤዝ ላይ በተሳካ ሁኔታ ተመዝግቧል!');
+                });
+            }
+        } else {
+            if (existingId) {
+                childrenData = childrenData.map(c => String(c.id) === String(existingId) ? recordPayload : c);
+                alert('የህፃኑ መረጃ በተሳካ ሁኔታ ተስተካክሏል!');
+            } else {
+                childrenData.push(recordPayload);
+                alert('የህፃኑ መረጃ በተሳካ ሁኔታ ተመዝግቧል!');
+            }
+            localStorage.setItem('anededChildrenRecords', JSON.stringify(childrenData));
+            cancelEdit();
+            displayData();
+        }
+    });
+
+    function deleteChild(id) {
+        if (!confirm('ይህንን መረጃ ከመዝገብ ላይ ለማጥፋት እርግጠኛ ነዎት?')) return;
+
+        const target = childrenData.find(c => String(c.id) === String(id));
+        if (useFirebase && dbRef && target && target._fbKey) {
+            dbRef.child(target._fbKey).remove();
+        } else {
+            childrenData = childrenData.filter(child => String(child.id) !== String(id));
+            localStorage.setItem('anededChildrenRecords', JSON.stringify(childrenData));
+            displayData();
+        }
+    }
+
+    function searchChild() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const filtered = childrenData.filter(child =>
+            String(child.name || '').toLowerCase().includes(query) ||
+            String(child.region || 'አማራ').toLowerCase().includes(query) ||
+            String(child.zone || 'ምስራቅ ጎጃም').toLowerCase().includes(query) ||
+            String(child.woreda || 'አነደድ').toLowerCase().includes(query) ||
+            String(child.kebele || '').toLowerCase().includes(query) ||
+            String(child.status || '').toLowerCase().includes(query) ||
+            String(child.phone || '').includes(query) ||
+            String(child.guardianName || '').toLowerCase().includes(query)
+        );
+        displayData(filtered);
+    }
+
+    function exportToCSV() {
+        if (childrenData.length === 0) {
+            alert('ወደ Excel የሚወርድ የተመዘገበ መረጃ የለም!');
+            return;
+        }
+
+        const headers = ['መለያ ቁጥር', 'የህፃኑ ሙሉ ስም', 'ፆታ', 'ዕድሜ', 'ክልል', 'ዞን', 'ወረዳ', 'ቀበሌ', 'የህፃኑ ሁኔታ', 'የትምህርት ሁኔታ', 'የአሳዳጊ ስም', 'ስልክ ቁጥር', 'የተደረገ ድጋፍ/ማስታወሻ', 'የተመዘገበበት ቀን'];
+
+        const rows = childrenData.map(child => [
+            `"ANE-${child.id}"`,
+            `"${String(child.name || '').replace(/"/g, '""')}"`,
+            `"${String(child.gender || '').replace(/"/g, '""')}"`,
+            child.age,
+            `"${String(child.region || 'አማራ').replace(/"/g, '""')}"`,
+            `"${String(child.zone || 'ምስራቅ ጎጃም').replace(/"/g, '""')}"`,
+            `"${String(child.woreda || 'አነደድ').replace(/"/g, '""')}"`,
+            `"${String(child.kebele || '').replace(/"/g, '""')}"`,
+            `"${String(child.status || '').replace(/"/g, '""')}"`,
+            `"${String(child.education || '').replace(/"/g, '""')}"`,
+            `"${String(child.guardianName || '').replace(/"/g, '""')}"`,
+            `"${String(child.phone || '').replace(/"/g, '""')}"`,
+            `"${String(child.supportNote || '').replace(/"/g, '""')}"`,
+            `"${String(child.regDate || '').replace(/"/g, '""')}"`
+        ]);
+
+        let csvContent = "\uFEFF" + headers.join(",") + "\n" + rows.map(e => e.join(",")).join("\n");
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+
+        const today = new Date().toISOString().slice(0, 10);
+        link.setAttribute("href", url);
+        link.setAttribute("download", `Aneded_Woreda_Children_Data_${today}.csv`);
+        link.style.visibility = 'hidden';
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+// Read-only existing duplicate report
+(function () {
+    function norm(v) {
+        return String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function scanExistingDuplicates() {
+        const groups = new Map();
+        childrenData.forEach(c => {
+            if (!norm(c.name)) return;
+            const key = [norm(c.name), norm(c.gender), norm(c.age), norm(c.kebele)].join('|');
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(c);
+        });
+
+        const duplicates = [...groups.values()].filter(g => g.length > 1);
+        if (!duplicates.length) {
+            alert('ተደጋጋሚ የሚመስል መዝገብ አልተገኘም።');
+            return;
+        }
+
+        const report = duplicates.map((g, i) =>
+            (i + 1) + '. ' + g[0].name + ' | ' + g[0].gender +
+            ' | ' + g[0].age + ' | ' + g[0].kebele + '\n' +
+            g.map(c => 'ANE-' + c.id + ' | Firebase key: ' + (c._fbKey || 'N/A')).join('\n')
+        ).join('\n\n');
+
+        const w = window.open('', '_blank');
+        if (w) {
+            const pre = w.document.createElement('pre');
+            pre.style.whiteSpace = 'pre-wrap';
+            pre.textContent = 'ተደጋጋሚ ሊሆኑ የሚችሉ ቡድኖች: ' + duplicates.length + '\n\n' + report;
+            w.document.body.appendChild(pre);
+        } else {
+            alert(report);
+        }
+    }
+
+    function addButton() {
+        if (document.getElementById('duplicateReportButton')) return;
+        const btn = document.createElement('button');
+        btn.id = 'duplicateReportButton';
+        btn.type = 'button';
+        btn.textContent = '🔎 ተደጋጋሚ ምዝገባ መፈተሻ';
+        btn.style.cssText = 'position:fixed;bottom:18px;right:12px;z-index:99999;padding:12px;background:#7c3aed;color:white;border:0;border-radius:9px;';
+        btn.addEventListener('click', scanExistingDuplicates);
+        document.body.appendChild(btn);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', addButton);
+    } else {
+        addButton();
+    }
+})();
+
+
+// TEMPORARY CHILD RECORD BACKUP BUTTON
+(function () {
+  const btn = document.createElement("button");
+  btn.textContent = "⬇️ ሁሉንም መረጃ Backup አውርድ";
+  btn.style.cssText = "position:fixed;bottom:18px;left:12px;z-index:99999;padding:13px;background:#087f5b;color:white;border:0;border-radius:9px;font-size:14px;";
+  btn.onclick = async function () {
+    try {
+      if (!useFirebase || !dbRef) {
+        alert("Firebase አልተገናኘም።");
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "Backup እየተዘጋጀ ነው...";
+      const snapshot = await dbRef.once("value");
+      const backupData = {
+        backupDate: new Date().toISOString(),
+        firebasePath: "aneded_children",
+        firebaseRecords: snapshot.val() || {},
+        localStorageRecords: JSON.parse(localStorage.getItem("anededChildrenRecords") || "[]")
+      };
+      const blob = new Blob([JSON.stringify(backupData, null, 2)], {type: "application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "aneded_children_backup_" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      alert("Backup ፋይሉ ለማውረድ ተዘጋጅቷል። Downloads ውስጥ መኖሩን አረጋግጥ።");
+    } catch (e) {
+      alert("Backup አልተሳካም: " + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "⬇️ ሁሉንም መረጃ Backup አውርድ";
+    }
+  };
+  document.addEventListener("DOMContentLoaded", () => document.body.appendChild(btn));
+  if (document.readyState !== "loading") document.body.appendChild(btn);
+})();
+
+
+// DELETE ALL CHILD RECORDS - CONFIRMED
+(function () {
+  const btn = document.createElement("button");
+  btn.textContent = "🗑️ ሁሉንም መዝገቦች ሰርዝ";
+  btn.style.cssText = "position:fixed;bottom:18px;right:12px;z-index:99999;padding:13px;background:#c62828;color:white;border:0;border-radius:9px;font-size:14px;";
+  btn.onclick = async function () {
+    if (!useFirebase || !dbRef) {
+      alert("Firebase አልተገናኘም። ምንም አልተሰረዘም።");
+      return;
+    }
+
+    const phrase = prompt("ለማረጋገጥ DELETE 2239 ብለህ ጻፍ።");
+    if (phrase !== "DELETE 2239") return;
+
+    btn.disabled = true;
+    btn.textContent = "በመሰረዝ ላይ...";
+
+    try {
+      const before = await dbRef.once("value");
+      const records = before.val() || {};
+      const count = Object.keys(records).length;
+
+      if (count !== 2239) {
+        throw new Error("መዝገቦቹ 2,239 አይደሉም። የተገኙት: " + count + ". ምንም አልተሰረዘም።");
+      }
+
+      await dbRef.remove();
+
+      const after = await dbRef.once("value");
+      if (after.exists()) {
+        throw new Error("Firebase ሙሉ በሙሉ አልጸዳም።");
+      }
+
+      childrenData = [];
+      localStorage.removeItem("anededChildrenRecords");
+      displayData();
+
+      alert("ተሳክቷል! 2,239 መዝገቦች ከFirebase ተሰርዘዋል። LocalStorage ተጸድቷል።");
+    } catch (e) {
+      alert("ስረዛው አልተሳካም: " + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "🗑️ ሁሉንም መዝገቦች ሰርዝ";
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => document.body.appendChild(btn));
+  } else {
+    document.body.appendChild(btn);
+  }
+})();
+
+</script>
+
+</body>
+</html>
