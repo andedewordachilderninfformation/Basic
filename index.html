@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>አነደድ ወረዳ - የህጻናት መረጃ አያያዝ ስርዓት</title>
+  <style>
+    :root {
+      --primary: #1a5f7a;
+      --primary-dark: #13465a;
+      --accent: #2e8b57;
+      --danger: #c0392b;
+      --bg: #f4f7f9;
+      --card: #ffffff;
+      --text: #222;
+      --border: #d0d7de;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', 'Nyala', sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header small { display: block; opacity: 0.9; font-size: 0.85rem; }
+    .container { max-width: 1100px; margin: 1rem auto; padding: 0 1rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+    }
+    h2 { margin-top: 0; font-size: 1.05rem; color: var(--primary); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem;
+    }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem; }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+    button {
+      padding: 0.55rem 1rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid #fff; color: #fff; }
+    .btn-sm { padding: 0.3rem 0.6rem; font-size: 0.8rem; }
+    .actions-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+    .filter-bar > * { flex: 1; min-width: 160px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { border: 1px solid var(--border); padding: 0.5rem; text-align: left; vertical-align: middle; }
+    th { background: #eaf2f6; }
+    .thumb { width: 45px; height: 45px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+    .hidden { display: none !important; }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      background: #e1f5fe;
+      color: #0277bd;
+    }
+    .status { font-size: 0.85rem; margin-top: 0.5rem; font-weight: 600; }
+    .photo-preview { max-width: 100px; max-height: 100px; margin-top: 0.5rem; border-radius: 6px; border: 1px solid var(--border); }
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center; z-index: 1000;
+    }
+    .modal {
+      background: #fff; padding: 1.25rem; border-radius: 10px;
+      width: 90%; max-width: 360px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>አነደድ ወረዳ ሴቶች፣ ህጻናትና ማህበራዊ ጉዳይ ጽ/ቤት</h1>
+    <small>የህጻናት መረጃ አያያዝ ስርዓት (Andede Woreda Children Information)</small>
+  </div>
+  <div style="display:flex; gap:0.5rem; align-items:center;">
+    <span id="roleBadge" class="badge">ተመልካች (View Only)</span>
+    <button id="loginOpenBtn" class="btn-outline">አድሚን ግባ</button>
+    <button id="logoutBtn" class="btn-danger hidden">ውጣ</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Form Section (Admin Only) -->
+  <div id="formCard" class="card hidden">
+    <h2 id="formTitle">አዲስ የህጻን መረጃ መመዝገቢያ</h2>
+    <form id="childForm">
+      <input type="hidden" id="editId" />
+      <div class="grid">
+        <div>
+          <label for="fullName">ሙሉ ስም *</label>
+          <input type="text" id="fullName" required placeholder="ለምሳሌ፡ አበበ ከበደ ተስፋዬ" />
+        </div>
+        <div>
+          <label for="gender">ጾታ *</label>
+          <select id="gender" required>
+            <option value="">ይምረጡ</option>
+            <option value="ወንድ">ወንድ</option>
+            <option value="ሴት">ሴት</option>
+          </select>
+        </div>
+        <div>
+          <label for="age">ዕድሜ *</label>
+          <input type="number" id="age" min="0" max="18" required placeholder="0 - 18" />
+        </div>
+        <div>
+          <label for="fane">ብሔራዊ መታወቂያ (Fane ID)</label>
+          <input type="text" id="fane" placeholder="የፋይዳ / Fane ቁጥር" />
+        </div>
+        <div>
+          <label for="kebele">ቀበሌ *</label>
+          <select id="kebele" required>
+            <option value="">ቀበሌ ይምረጡ</option>
+            <option value="አምበር ዙሪያ (Amber zuriya)">አምበር ዙሪያ (Amber zuriya)</option>
+            <option value="አምበር 01 (amber 01)">አምበር 01 (amber 01)</option>
+            <option value="ዳገት (daget)">ዳገት (daget)</option>
+            <option value="ሰንደባ (sendeba)">ሰንደባ (sendeba)</option>
+            <option value="ዘንክር (zenkir)">ዘንክር (zenkir)</option>
+            <option value="ሽንቡርማ (shemburma)">ሽንቡርማ (shemburma)</option>
+            <option value="ጉዳልማ ከተማ (gudalma ketema)">ጉዳልማ ከተማ (gudalma ketema)</option>
+            <option value="ጉዳልማ ዙሪያ (gudalma zuriya)">ጉዳልማ ዙሪያ (gudalma zuriya)</option>
+            <option value="ገንቱዋ (gentuwa)">ገንቱዋ (gentuwa)</option>
+            <option value="እናክይ (enakiy)">እናክይ (enakiy)</option>
+            <option value="ታላቅ አምቢያ (talake ambia)">ታላቅ አምቢያ (talake ambia)</option>
+            <option value="ጃማ ከተማ (jama ketema)">ጃማ ከተማ (jama ketema)</option>
+            <option value="ጃማ ዙሪያ (jama zuriya)">ጃማ ዙሪያ (jama zuriya)</option>
+            <option value="አደሰጋ (adesega)">አደሰጋ (adesega)</option>
+            <option value="የጎራ (yegora)">የጎራ (yegora)</option>
+            <option value="ጥቁሬ (tikure)">ጥቁሬ (tikure)</option>
+            <option value="አደብር (adebir)">አደብር (adebir)</option>
+          </select>
+        </div>
+        <div>
+          <label for="school">ትምህርት ቤት / ክፍል</label>
+          <input type="text" id="school" placeholder="የትምህርት ቤት ስም እና ክፍል" />
+        </div>
+        <div>
+          <label for="guardian">የወላጅ/አሳዳጊ ስም እና ስልክ</label>
+          <input type="text" id="guardian" placeholder="ስም - 09..." />
+        </div>
+        <div>
+          <label for="photo">የህጻኑ/ተማሪው ፎቶ</label>
+          <input type="file" id="photo" accept="image/*" />
+          <img id="photoPreview" class="photo-preview hidden" alt="Preview" />
+        </div>
+      </div>
+      <div style="margin-top:0.75rem;">
+        <label for="notes">ተጨማሪ ማስታወሻ / ሁኔታ</label>
+        <textarea id="notes" rows="2" placeholder="የድጋፍ አይነት ወይም ማስታወሻ..."></textarea>
+      </div>
+      <div class="actions-bar">
+        <button type="submit" id="saveBtn" class="btn-primary">መረጃ አስቀምጥ</button>
+        <button type="button" id="cancelEditBtn" class="btn-danger hidden">ስረዝ</button>
+      </div>
+      <div id="formStatus" class="status"></div>
+    </form>
+  </div>
+
+  <!-- Data List Section -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+      <h2 style="margin:0;">የተመዘገቡ ህጻናት ዝርዝር (<span id="totalCount">0</span>)</h2>
+      <button id="exportCsvBtn" class="btn-success">ወደ Excel (CSV) አውጣ</button>
+    </div>
+
+    <div class="filter-bar">
+      <input type="text" id="searchInput" placeholder="በስም ወይም በFane ፈልግ..." />
+      <select id="filterKebele">
+        <option value="">ሁሉም ቀበሌዎች</option>
+        <option value="አምበር ዙሪያ (Amber zuriya)">አምበር ዙሪያ</option>
+        <option value="አምበር 01 (amber 01)">አምበር 01</option>
+        <option value="ዳገት (daget)">ዳገት</option>
+        <option value="ሰንደባ (sendeba)">ሰንደባ</option>
+        <option value="ዘንክር (zenkir)">ዘንክር</option>
+        <option value="ሽንቡርማ (shemburma)">ሽንቡርማ</option>
+        <option value="ጉዳልማ ከተማ (gudalma ketema)">ጉዳልማ ከተማ</option>
+        <option value="ጉዳልማ ዙሪያ (gudalma zuriya)">ጉዳልማ ዙሪያ</option>
+        <option value="ገንቱዋ (gentuwa)">ገንቱዋ</option>
+        <option value="እናክይ (enakiy)">እናክይ</option>
+        <option value="ታላቅ አምቢያ (talake ambia)">ታላቅ አምቢያ</option>
+        <option value="ጃማ ከተማ (jama ketema)">ጃማ ከተማ</option>
+        <option value="ጃማ ዙሪያ (jama zuriya)">ጃማ ዙሪያ</option>
+        <option value="አደሰጋ (adesega)">አደሰጋ</option>
+        <option value="የጎራ (yegora)">የጎራ</option>
+        <option value="ጥቁሬ (tikure)">ጥቁሬ</option>
+        <option value="አደብር (adebir)">አደብር</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ፎቶ</th>
+            <th>ሙሉ ስም</th>
+            <th>ጾታ</th>
+            <th>ዕድሜ</th>
+            <th>ቀበሌ</th>
+            <th>Fane ID</th>
+            <th>ት/ቤት</th>
+            <th>ወላጅ/ስልክ</th>
+            <th class="admin-col hidden">እርምጃ</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="9" style="text-align:center;">መረጃዎች እየተጫኑ ነው...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Login Modal -->
+<div id="loginModal" class="modal-bg hidden">
+  <div class="modal">
+    <h2>የአድሚን መግቢያ</h2>
+    <label for="adminEmail">ኢሜይል</label>
+    <input type="email" id="adminEmail" placeholder="admin@example.com" style="margin-bottom:0.5rem;" />
+    <label for="adminPass">የይለፍ ቃል</label>
+    <input type="password" id="adminPass" placeholder="••••••••" style="margin-bottom:0.75rem;" />
+    <div style="display:flex; gap:0.5rem;">
+      <button id="loginSubmitBtn" class="btn-primary" style="flex:1;">ግባ</button>
+      <button id="loginCloseBtn" class="btn-danger" style="flex:1;">ዝጋ</button>
+    </div>
+    <div id="loginError" class="status" style="color:var(--danger);"></div>
+  </div>
+</div>
+
+<!-- Firebase SDKs (v10 Modular) -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, push, set, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+  // ⚠️ እዚህ ጋር የእርስዎን የFirebase ፕሮጀክት መረጃ ያስገቡ
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const auth = getAuth(app);
+  const childrenRef = ref(db, "children");
+
+  let allRecords = {};
+  let isAdmin = false;
+  let currentPhotoBase64 = "";
+
+  // DOM Elements
+  const roleBadge = document.getElementById("roleBadge");
+  const loginOpenBtn = document.getElementById("loginOpenBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const formCard = document.getElementById("formCard");
+  const childForm = document.getElementById("childForm");
+  const formStatus = document.getElementById("formStatus");
+  const tableBody = document.getElementById("tableBody");
+  const totalCount = document.getElementById("totalCount");
+  const searchInput = document.getElementById("searchInput");
+  const filterKebele = document.getElementById("filterKebele");
+  const photoInput = document.getElementById("photo");
+  const photoPreview = document.getElementById("photoPreview");
+  const editIdInput = document.getElementById("editId");
+  const cancelEditBtn = document.getElementById("cancelEditBtn");
+  const formTitle = document.getElementById("formTitle");
+
+  // Modal Elements
+  const loginModal = document.getElementById("loginModal");
+  const loginCloseBtn = document.getElementById("loginCloseBtn");
+  const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+  const loginError = document.getElementById("loginError");
+
+  // Auth State
+  onAuthStateChanged(auth, (user) => {
+    isAdmin = !!user;
+    roleBadge.textContent = isAdmin ? "አድሚን (Admin)" : "ተመልካች (View Only)";
+    roleBadge.style.background = isAdmin ? "#d4edda" : "#e1f5fe";
+    roleBadge.style.color = isAdmin ? "#155724" : "#0277bd";
+    loginOpenBtn.classList.toggle("hidden", isAdmin);
+    logoutBtn.classList.toggle("hidden", !isAdmin);
+    formCard.classList.toggle("hidden", !isAdmin);
+    document.querySelectorAll(".admin-col").forEach(el => el.classList.toggle("hidden", !isAdmin));
+    renderTable();
+  });
+
+  loginOpenBtn.onclick = () => { loginError.textContent = ""; loginModal.classList.remove("hidden"); };
+  loginCloseBtn.onclick = () => loginModal.classList.add("hidden");
+  logoutBtn.onclick = () => signOut(auth);
+
+  loginSubmitBtn.onclick = async () => {
+    const email = document.getElementById("adminEmail").value.trim();
+    const pass = document.getElementById("adminPass").value;
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+      loginModal.classList.add("hidden");
+    } catch (e) {
+      loginError.textContent = "ኢሜይል ወይም የይለፍ ቃል ተሳስቷል!";
+    }
+  };
+
+  // Photo resize & Base64
+  photoInput.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxDim = 250;
+        let w = img.width, h = img.height;
+        if (w > h && w > maxDim) { h *= maxDim / w; w = maxDim; }
+        else if (h > maxDim) { w *= maxDim / h; h = maxDim; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        currentPhotoBase64 = canvas.toDataURL("image/jpeg", 0.7);
+        photoPreview.src = currentPhotoBase64;
+        photoPreview.classList.remove("hidden");
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Save / Update Record
+  childForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!isAdmin) return;
+    const data = {
+      fullName: document.getElementById("fullName").value.trim(),
+      gender: document.getElementById("gender").value,
+      age: document.getElementById("age").value,
+      fane: document.getElementById("fane").value.trim(),
+      kebele: document.getElementById("kebele").value,
+      school: document.getElementById("school").value.trim(),
+      guardian: document.getElementById("guardian").value.trim(),
+      notes: document.getElementById("notes").value.trim(),
+      photo: currentPhotoBase64 || "",
+      updatedAt: new Date().toISOString()
+    };
+
+    const editId = editIdInput.value;
+    try {
+      if (editId) {
+        await update(ref(db, `children/${editId}`), data);
+        formStatus.textContent = "መረጃው በተሳካ ሁኔታ ተስተካክሏል!";
+      } else {
+        await set(push(childrenRef), data);
+        formStatus.textContent = "አዲስ መረጃ በተሳካ ሁኔታ ተመዝግቧል!";
+      }
+      formStatus.style.color = "green";
+      resetForm();
+    } catch (err) {
+      formStatus.textContent = "ስህተት ተፈጥሯል: " + err.message;
+      formStatus.style.color = "red";
+    }
+  });
+
+  function resetForm() {
+    childForm.reset();
+    editIdInput.value = "";
+    currentPhotoBase64 = "";
+    photoPreview.classList.add("hidden");
+    cancelEditBtn.classList.add("hidden");
+    formTitle.textContent = "አዲስ የህጻን መረጃ መመዝገቢያ";
+  }
+  cancelEditBtn.onclick = resetForm;
+
+  // Live Data Listener
+  onValue(childrenRef, (snap) => {
+    allRecords = snap.val() || {};
+    renderTable();
+  });
+
+  function getFilteredEntries() {
+    const q = searchInput.value.toLowerCase().trim();
+    const k = filterKebele.value;
+    return Object.entries(allRecords).filter(([_, r]) => {
+      const matchQ = !q || (r.fullName || "").toLowerCase().includes(q) || (r.fane || "").toLowerCase().includes(q);
+      const matchK = !k || r.kebele === k;
+      return matchQ && matchK;
+    });
+  }
+
+  function renderTable() {
+    const entries = getFilteredEntries();
+    totalCount.textContent = entries.length;
+    if (entries.length === 0) {
+      tableBody.innerHTML = `<tr><td colspan="${isAdmin ? 9 : 8}" style="text-align:center;">ምንም መረጃ አልተገኘም</td></tr>`;
+      return;
+    }
+
+    tableBody.innerHTML = entries.map(([id, r]) => `
+      <tr>
+        <td>${r.photo ? `<img src="${r.photo}" class="thumb" alt="photo" />` : "-"}</td>
+        <td>${escapeHtml(r.fullName)}</td>
+        <td>${escapeHtml(r.gender)}</td>
+        <td>${escapeHtml(r.age)}</td>
+        <td>${escapeHtml(r.kebele)}</td>
+        <td>${escapeHtml(r.fane)}</td>
+        <td>${escapeHtml(r.school)}</td>
+        <td>${escapeHtml(r.guardian)}</td>
+        ${isAdmin ? `
+          <td>
+            <button class="btn-primary btn-sm" onclick="window.editRow('${id}')">አርም</button>
+            <button class="btn-danger btn-sm" onclick="window.deleteRow('${id}')">አጥፋ</button>
+          </td>
+        ` : ""}
+      </tr>
+    `).join("");
+  }
+
+  window.editRow = (id) => {
+    const r = allRecords[id];
+    if (!r) return;
+    editIdInput.value = id;
+    document.getElementById("fullName").value = r.fullName || "";
+    document.getElementById("gender").value = r.gender || "";
+    document.getElementById("age").value = r.age || "";
+    document.getElementById("fane").value = r.fane || "";
+    document.getElementById("kebele").value = r.kebele || "";
+    document.getElementById("school").value = r.school || "";
+    document.getElementById("guardian").value = r.guardian || "";
+    document.getElementById("notes").value = r.notes || "";
+    currentPhotoBase64 = r.photo || "";
+    if (currentPhotoBase64) {
+      photoPreview.src = currentPhotoBase64;
+      photoPreview.classList.remove("hidden");
+    } else {
+      photoPreview.classList.add("hidden");
+    }
+    formTitle.textContent = "የህጻን መረጃ ማስተካከያ";
+    cancelEditBtn.classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  window.deleteRow = async (id) => {
+    if (!isAdmin) return;
+    if (confirm("እርግጠኛ ነዎት ይህን መረጃ ማጥፋት ይፈልጋሉ?")) {
+      await remove(ref(db, `children/${id}`));
+    }
+  };
+
+  searchInput.addEventListener("input", renderTable);
+  filterKebele.addEventListener("change", renderTable);
+
+  // Export CSV (UTF-8 BOM for Amharic in Excel)
+  document.getElementById("exportCsvBtn").onclick = () => {
+    const entries = getFilteredEntries();
+    if (!entries.length) return alert("ለማውጣት ምንም መረጃ የለም!");
+    const headers = ["ሙሉ ስም", "ጾታ", "ዕድሜ", "ቀበሌ", "Fane ID", "ትምህርት ቤት", "ወላጅ/ስልክ", "ማስታወሻ"];
+    const rows = entries.map(([_, r]) => [
+      r.fullName, r.gender, r.age, r.kebele, r.fane, r.school, r.guardian, r.notes
+    ].map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","));
+
+    const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `andede_children_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+  };
+
+  function escapeHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+</script>
+</body>
+</html>
